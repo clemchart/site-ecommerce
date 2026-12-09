@@ -1,0 +1,8 @@
+stripe
+fastapi
+pydantic
+uvicorn
+requests
+fastapi.responses
+typing
+datetime

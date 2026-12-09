@@ -1,0 +1,107 @@
+=============================================================================
+             SCRIPT DE DÉMONSTRATION MICRO-SERVICES (BASE VIDE)
+=============================================================================
+
+-----------------------------------------------------------------------------
+ÉTAPE 1 : UTILISATEURS (Création d'identité et Sécurité)
+-----------------------------------------------------------------------------
+[NOTE] Ces requêtes se font SANS Token JWT.
+
+1. Vérification e-mail (Envoi du code)
+   -> POST http://localhost:3000/users/register/envoyer_code
+   -> Body JSON : { "email" : "allansvinh@gmail.com" }
+   [ACTION] : Regarder les logs du terminal (conteneur utilisateurs) pour récupérer le code.
+
+2. Finaliser l'inscription (EF_07)
+   -> POST http://localhost:3000/users/activer  
+   -> Body JSON : { "email": "allansvinh@gmail.com", "nom": "bernard", "prenom": "laurent", "mot_de_passe": "SuperMotDePasse123", "code": "METTRE_LE_CODE_ICI" }
+
+3. Connexion et récupération du Token JWT
+   -> POST http://localhost:3000/users/connection  
+   -> Body JSON : { "email": "allansvinh@gmail.com", "mot_de_passe": "SuperMotDePasse123" }
+   [ACTION CRITIQUE] : Copier le "access_token" reçu. Le mettre dans l'onglet "Authorization" (Bearer Token) de Postman pour TOUTES les requêtes suivantes (sauf Catalogue).
+
+
+-----------------------------------------------------------------------------
+ÉTAPE 2 : LE CATALOGUE (Navigation et Recherche)
+-----------------------------------------------------------------------------
+[NOTE] Pas besoin de Token pour cette partie. On montre que l'API est publique pour les visiteurs.
+
+4. Affichage de la page d'accueil
+   -> GET http://localhost:3000/home-content
+
+5. Affichage détaillé d'un article (selon son ID)
+   -> GET http://localhost:3000/articles/1
+
+6. Config sélective du catalogue avec pagination
+   -> GET http://localhost:3000/articles?page=1&limit=10
+
+7. Recherche par prix (croissant)
+   -> GET http://localhost:3000/articles?sort=price&order=asc
+
+8. Recherche par ordre alphabétique
+   -> GET http://localhost:3000/articles?sort=name&order=asc
+
+
+
+-----------------------------------------------------------------------------
+ÉTAPE 3 : LE PANIER (Processus d'Achat)
+-----------------------------------------------------------------------------
+[NOTE] Mettre le Token JWT dans l'onglet Authorization. On utilise l'id_user=1 puisqu'on est le premier inscrit.
+
+11. Ajouter un article au panier (Params dans l'URL, pas de Body)
+   -> POST http://localhost:3000/panier/item?id_user=1&id_article=1&nombre=2
+
+12. Consulter le panier (Vérification de l'ajout)
+   -> GET http://localhost:3000/panier?id_user=1
+
+13. Modifier la quantité du panier
+   -> PUT http://localhost:3000/panier/item?id_user=1&id_article=1&nombre=5
+
+14. Passer le panier en commande (Lien Inter-services Panier -> Commande)
+   -> POST http://localhost:3000/panier/valider?id_user=1
+   [ACTION] : Noter l'ID de la commande renvoyée (normalement 1).
+
+
+-----------------------------------------------------------------------------
+ÉTAPE 4 : COMMANDE ET PAIEMENT (Finalisation)
+-----------------------------------------------------------------------------
+[NOTE] Toujours avec le Token JWT.
+
+15. Liste des commandes d'un utilisateur (Vérifie que le panier a bien créé la commande)
+   -> GET http://localhost:3000/orders?id_user=1 
+
+16. Création d'une commande manuelle (Pour montrer que la route directe fonctionne aussi)
+   -> POST http://localhost:3000/orders?id_user=1  
+   -> Body JSON : 
+      [
+        {
+          "id": 2,
+          "prix": 410.00,
+          "nombre": 1
+        }
+      ]
+   [ACTION] : L'ID de cette commande sera sûrement 2.
+
+17. Paiement de la commande (Lien Inter-services Commande -> Paiement -> Stripe)
+   -> POST http://localhost:3000/orders/1/checkout
+   [ACTION] : Remplacer "1" par l'ID de la commande à payer. Succès = 201 Created.
+
+
+-----------------------------------------------------------------------------
+ÉTAPE 5 : RETOUR SUR LE PROFIL UTILISATEUR (Dernières validations)
+-----------------------------------------------------------------------------
+[NOTE] On garde cette partie pour la fin pour éviter que le changement de mot de passe ne casse le Token en plein milieu du parcours d'achat.
+
+18. Gestion/modif utilisateur (EF_13)
+   -> PUT http://localhost:3000/users/profile   
+   -> Body JSON : { "nom": "bernard-modifié", "prenom": "laurent" }
+
+19. Réinitialisation du MDP (Demande de code) (EF_10)
+   -> POST http://localhost:3000/users/envoyer_code_changement_mdp    
+   -> Body JSON : { "email": "allansvinh@gmail.com" }
+   [ACTION] : Regarder les logs Docker pour récupérer le NOUVEAU code.
+
+20. Validation du nouveau mot de passe
+   -> PUT http://localhost:3000/users/modifier_mdp   
+   -> Body JSON : { "email": "allansvinh@gmail.com", "nouveau_mot_de_passe": "test1234!", "code": "METTRE_LE_NOUVEAU_CODE_ICI" }

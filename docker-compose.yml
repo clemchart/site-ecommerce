@@ -1,0 +1,98 @@
+services:
+  postgres_db:
+    image: postgres:15-alpine
+    container_name: ecommerce_postgres
+    environment:
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: password
+    ports:
+      - "5432:5432"
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+      - ./init-db.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      - ecommerce_network
+
+  gateway:
+    build: ./gateway
+    container_name: ecommerce_gateway
+    ports:
+      - "3000:8000"
+    depends_on:
+      - utilisateurs
+      - catalogue
+    networks:
+      - ecommerce_network
+
+  utilisateurs:
+    build: ./utilisateurs
+    container_name: micro-service-utilisateurs
+    environment:
+      DATABASE_URL: postgresql://admin:password@postgres_db:5432/db_utilisateurs
+      JWT_SECRET: dev-secret
+      JWT_EXPIRE_HOURS: 24
+      RJWT_EXPIRE_HOURS: 168
+    ports:
+      - "8001:8000"
+    depends_on:
+      - postgres_db
+    networks:
+      - ecommerce_network
+
+  catalogue:
+    build: ./catalogue
+    container_name: micro-service-catalogue
+    environment:
+      - DB_HOST=postgres_db
+      - DB_USER=admin
+      - DB_PASSWORD=password
+      - DB_NAME=db_catalogue
+      - JWT_SECRET=dev-secret
+    ports:
+      - "8002:8000"
+    depends_on:
+      - postgres_db
+    networks:
+      - ecommerce_network
+
+  commande:
+    build: ./Commande_paiement/Commandes
+    container_name: micro-service-commande
+    environment:
+      DATABASE_URL: postgresql://admin:password@postgres_db:5432/db_commande
+      JWT_SECRET: dev-secret
+    ports:
+      - "8003:8000"
+    depends_on:
+      - postgres_db
+    networks:
+      - ecommerce_network
+
+  paiement:
+    build: ./Commande_paiement/Paiement
+    container_name: micro-service-paiement
+    ports:
+      - "8004:8000"
+    depends_on:
+      - postgres_db
+    networks:
+      - ecommerce_network
+
+  panier:
+    build: ./Commande_paiement/Panier
+    container_name: micro-service-panier
+    environment:
+      DATABASE_URL: postgresql://admin:password@postgres_db:5432/db_panier
+      JWT_SECRET: dev-secret
+    ports:
+      - "8005:8000"
+    depends_on:
+      - postgres_db
+    networks:
+      - ecommerce_network
+volumes:
+  pg_data:
+
+networks:
+  ecommerce_network:
+    driver: bridge
