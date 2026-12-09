@@ -1,5 +1,7 @@
 # Site e-commerce — architecture microservices
 
+Ce projet a été créé sur GitLab et encadré par l'un de nos professeurs. Nous n'avons plus accès à ce dépôt GitLab ; voici une copie disponible sur GitHub.
+
 Ce projet est une application e-commerce composée de plusieurs API FastAPI déployées avec Docker Compose. Une passerelle centralise les appels HTTP, vérifie les jetons JWT et les transmet aux microservices concernés.
 
 ## Architecture
